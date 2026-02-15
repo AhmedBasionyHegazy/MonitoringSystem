@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: monitoring-sql
+    environment:
+      SA_PASSWORD: "Password123!"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    networks:
+      - monitoring-net
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: MonitoringSystem.WebAPI/Dockerfile
+    container_name: monitoring-api
+    ports:
+      - "5273:80"
+    environment:
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Server=sql;Database=MonitoringSystem;User Id=sa;Password=Password123!;TrustServerCertificate=True;
+    depends_on:
+      - sql
+    networks:
+      - monitoring-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: monitoring-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    networks:
+      - monitoring-net
+
+networks:
+  monitoring-net:
